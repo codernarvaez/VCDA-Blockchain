@@ -1,0 +1,89 @@
+Using network 'test'.
+
+
+Compiling your contracts...
+===========================
+> Compiling .\contracts\Migrations.sol
+> Compiling .\contracts\Migrations.sol
+> Compiling .\contracts\StorageCAD.sol
+> Compiling .\contracts\StorageCAD.sol
+> Compiling .\test\TestStorageCAD.sol
+> Compilation warnings encountered:
+
+    Warning: SPDX license identifier not provided in source file. Before publishing, consider adding a comment containing "SPDX-License-Identifier: <SPDX-License>" to each source file. Use "SPDX-License-Identifier: UNLICENSED" for non-open-source code. Please see https://spdx.org for more information.
+--> project:/test/TestStorageCAD.sol
+
+
+> Artifacts written to C:\Users\cnarvaez\AppData\Local\Temp\test--58324-2kQUDjVRIF8l
+> Compiled successfully using:
+   - solc: 0.8.34+commit.80d5c536.Emscripten.clang
+
+[0m[0m
+[0m  TestStorageCAD[0m
+  [31m  1) testItRegisterCAD[0m
+    > No events were emitted
+  [31m  2) testItValidateCADAuthentic[0m
+    > No events were emitted
+  [31m  3) testItValidateCADNotAuthentic[0m
+    > No events were emitted
+  [31m  4) testItFindHashCADRegistered[0m
+    > No events were emitted
+  [31m  5) testItFindHashCADNotRegistered[0m
+    > No events were emitted
+  [31m  6) testItNumbersCADs[0m
+    > No events were emitted
+
+
+[92m [0m[32m 0 passing[0m[90m (10s)[0m
+[31m  6 failing[0m
+
+[0m  1) TestStorageCAD
+       testItRegisterCAD:
+[0m[31m     Error: VM Exception while processing transaction: revert[0m[90m
+      at Object.<anonymous> (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:105:1)
+      at Generator.next (<anonymous>)
+      at fulfilled (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:5:43)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[0m
+[0m  2) TestStorageCAD
+       testItValidateCADAuthentic:
+[0m[31m     Error: VM Exception while processing transaction: invalid opcode[0m[90m
+      at Object.<anonymous> (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:105:1)
+      at Generator.next (<anonymous>)
+      at fulfilled (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:5:43)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[0m
+[0m  3) TestStorageCAD
+       testItValidateCADNotAuthentic:
+[0m[31m     Error: VM Exception while processing transaction: invalid opcode[0m[90m
+      at Object.<anonymous> (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:105:1)
+      at Generator.next (<anonymous>)
+      at fulfilled (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:5:43)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[0m
+[0m  4) TestStorageCAD
+       testItFindHashCADRegistered:
+[0m[31m     Error: VM Exception while processing transaction: invalid opcode[0m[90m
+      at Object.<anonymous> (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:105:1)
+      at Generator.next (<anonymous>)
+      at fulfilled (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:5:43)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[0m
+[0m  5) TestStorageCAD
+       testItFindHashCADNotRegistered:
+[0m[31m     Error: VM Exception while processing transaction: invalid opcode[0m[90m
+      at Object.<anonymous> (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:105:1)
+      at Generator.next (<anonymous>)
+      at fulfilled (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:5:43)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[0m
+[0m  6) TestStorageCAD
+       testItNumbersCADs:
+[0m[31m     Error: VM Exception while processing transaction: invalid opcode[0m[90m
+      at Object.<anonymous> (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:105:1)
+      at Generator.next (<anonymous>)
+      at fulfilled (node_modules\truffle\build\webpack:\packages\test\dist\src\SolidityTest.js:5:43)
+      at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[0m
+
+

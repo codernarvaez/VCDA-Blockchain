@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.4.21 <0.7.0;
+pragma solidity ^0.8.0;
 
 contract StorageCAD {
     // Variables y funciones para obtener el propietario del despliegue del contrato
@@ -8,7 +8,7 @@ contract StorageCAD {
         if (msg.sender == owner) _;
     }
 
-    constructor() public {
+    constructor() {
         owner = msg.sender;
     }
 
@@ -66,6 +66,7 @@ contract StorageCAD {
                 return true;
             }
         }
+        return false;
     }
 
     function findHash(string memory _hashCAD) public view returns (bool) {
@@ -77,6 +78,7 @@ contract StorageCAD {
                 return true;
             }
         }
+        return false;
     }
 
     // Esta función busca el index de la ubicación en el arreglo para ser usado en las funciones de read, update y delete

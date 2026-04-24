@@ -345,7 +345,7 @@ class App extends Component {
   };
 
   render() {
-    let urlAddressContract = "https://rinkeby.etherscan.io/address/" + this.state.addressContract;
+    let urlAddressContract = "https://sepolia.etherscan.io/address/" + this.state.addressContract;
 
     // Se comprueba la conexión con web3
     if (!this.state.web3) {
@@ -392,7 +392,7 @@ class App extends Component {
               </div>
               <div className="card-content">
                 <p>
-                  <i className="fas fa-exclamation-circle"></i> <span>Atención:</span>Estar conectado a la red <strong>Rinkeby</strong>
+                  <i className="fas fa-exclamation-circle"></i> <span>Atención:</span>Estar conectado a la red <strong>Sepolia</strong>
                 </p>
               </div>
             </div>
@@ -468,7 +468,7 @@ class App extends Component {
                 </form>
                 <div className="alert card blue lighten-4 blue-text text-darken-3">
                   <div className="card-content">
-                    <p><i className="fas fa-info-circle"></i> <span>Información:</span> Actualmente existen <span>{this.state.numberOfRegistrations}</span>certificados académicos digitales registrados en la red Rinkeby de Ethereum.</p>
+                    <p><i className="fas fa-info-circle"></i> <span>Información:</span> Actualmente existen <span>{this.state.numberOfRegistrations}</span>certificados académicos digitales registrados en la red Sepolia de Ethereum.</p>
                   </div>
                 </div>
               </div>
