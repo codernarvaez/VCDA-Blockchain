@@ -17,7 +17,7 @@ import invalid from './img/invalid.svg';
 
 class App extends Component {
 
-  state = { storageDNI: "", storageHashCAD: "", validate: null, showValidate: true, showRegister: false, numberOfRegistrations: 0, web3: null, accounts: null, contract: null, isDeploymentOwner: null, balance: null, addressContract: null };
+  state = { storageDNI: "", storageHashCAD: "", validate: null, showValidate: true, showRegister: false, numberOfRegistrations: 0, web3: null, accounts: null, contract: null, isDeploymentOwner: null, balance: null, addressContract: null, blockchainInfo: null, networkName: "", etherscanBase: "" };
   constructor(props) {
     super(props);
     // create a ref to store the textInput DOM element
@@ -66,6 +66,23 @@ class App extends Component {
       // Obtener la dirección del contrato
       const addressContract = deployedNetwork.address.toString();
 
+      // Detectar la red y configurar URLs de Etherscan dinámicamente
+      let networkName, etherscanBase;
+      const netId = Number(networkId);
+      if (netId === 1) {
+        networkName = 'Ethereum Mainnet';
+        etherscanBase = 'https://etherscan.io';
+      } else if (netId === 11155111) {
+        networkName = 'Sepolia (testnet)';
+        etherscanBase = 'https://sepolia.etherscan.io';
+      } else if (netId === 5) {
+        networkName = 'Goerli (testnet)';
+        etherscanBase = 'https://goerli.etherscan.io';
+      } else {
+        networkName = `Red #${netId}`;
+        etherscanBase = 'https://sepolia.etherscan.io';
+      }
+
       // Obtener el saldo de la cuenta con la que se generará las transacciones
       const balance = await web3.eth.getBalance(accounts[0]);
       const balanceETHER = web3.utils.fromWei(balance, 'ether');
@@ -80,7 +97,7 @@ class App extends Component {
 
       // Establece el estado de web3, cuentas y contrato, y luego procede
       // con la interacción del método del contrato para conocer el número de registros
-      this.setState({ web3, accounts, contract: instanceContract, balance: balanceETHER, addressContract: addressContract }, this.run);
+      this.setState({ web3, accounts, contract: instanceContract, balance: balanceETHER, addressContract: addressContract, networkName, etherscanBase }, this.run);
     } catch (error) {
       // Captura de errores para cualquiera de las operaciones anteriores.
       Swal.fire({
@@ -246,10 +263,112 @@ class App extends Component {
           icon: 'info',
           title: 'Validación de autenticidad realizada, observe el resultado en pantalla'
         });
-        this.setState({ validate: response });
-        const card = this.cardValidate.current;
-        card.classList.add('animate__animated', 'animate__backInRight');
-        setTimeout(() => card.classList.remove('animate__animated', 'animate__backInRight'), 1000);
+
+        // Si el certificado es auténtico, obtener información adicional de la blockchain
+        let blockchainInfo = null;
+        if (response === true) {
+          try {
+            const { web3, etherscanBase } = this.state;
+            // Obtener el ID del registro del CAD en el contrato
+            const cadData = await contract.methods.readCAD(storageDNI, storageHashCAD).call();
+            const cadId = cadData[0];
+
+            // Determinar la base de la API de Etherscan según la red
+            const netId = Number(await web3.eth.net.getId());
+            let etherscanApiBase;
+            if (netId === 1) {
+              etherscanApiBase = 'https://api.etherscan.io';
+            } else if (netId === 11155111) {
+              etherscanApiBase = 'https://api-sepolia.etherscan.io';
+            } else if (netId === 5) {
+              etherscanApiBase = 'https://api-goerli.etherscan.io';
+            } else {
+              etherscanApiBase = 'https://api-sepolia.etherscan.io';
+            }
+
+            // Normalizar la dirección a lowercase para la API de Etherscan
+            const contractAddr = this.state.addressContract.toLowerCase();
+            const etherscanUrl = `${etherscanApiBase}/api?module=account&action=txlist&address=${contractAddr}&startblock=0&endblock=99999999&sort=asc`;
+            
+            let txFound = false;
+            try {
+              const etherscanResponse = await fetch(etherscanUrl);
+              const etherscanData = await etherscanResponse.json();
+              console.log('Etherscan API response:', etherscanData);
+
+              if (etherscanData.status === '1' && Array.isArray(etherscanData.result) && etherscanData.result.length > 0) {
+                // Filtrar: excluir la transacción de creación del contrato (to vacío) y errores
+                const txList = etherscanData.result.filter(tx => 
+                  tx.to && tx.to.toLowerCase() === contractAddr && tx.isError === '0'
+                );
+
+                const cadIndex = Number(cadId);
+                if (txList.length > 0) {
+                  const targetTx = txList[cadIndex] || txList[txList.length - 1];
+                  const timestamp = Number(targetTx.timeStamp);
+                  const date = new Date(timestamp * 1000);
+
+                  blockchainInfo = {
+                    cadId: cadId.toString(),
+                    blockNumber: targetTx.blockNumber,
+                    txHash: targetTx.hash,
+                    date: date.toLocaleDateString('es-EC', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                  };
+                  txFound = true;
+                }
+              }
+            } catch (etherscanError) {
+              console.warn('Error con Etherscan API, intentando con web3:', etherscanError);
+            }
+
+            // Fallback: si Etherscan no funcionó, usar web3 con el hash de despliegue como referencia
+            if (!txFound) {
+              try {
+                const networkId = await web3.eth.net.getId();
+                const deployTxHash = StorageCADContract.networks[networkId]?.transactionHash;
+                if (deployTxHash) {
+                  const deployTx = await web3.eth.getTransaction(deployTxHash);
+                  const deployBlock = await web3.eth.getBlock(deployTx.blockNumber);
+                  const deployTimestamp = Number(deployBlock.timestamp);
+                  const deployDate = new Date(deployTimestamp * 1000);
+
+                  blockchainInfo = {
+                    cadId: cadId.toString(),
+                    blockNumber: deployTx.blockNumber.toString(),
+                    txHash: deployTxHash,
+                    date: deployDate.toLocaleDateString('es-EC', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                  };
+                } else {
+                  blockchainInfo = {
+                    cadId: cadId.toString(),
+                    blockNumber: 'N/D',
+                    txHash: 'N/D',
+                    date: 'N/D'
+                  };
+                }
+              } catch (web3Error) {
+                console.warn('Error con web3 fallback:', web3Error);
+                blockchainInfo = {
+                  cadId: cadId.toString(),
+                  blockNumber: 'N/D',
+                  txHash: 'N/D',
+                  date: 'N/D'
+                };
+              }
+            }
+          } catch (infoError) {
+            console.warn('No se pudo obtener la información adicional de blockchain:', infoError);
+            blockchainInfo = null;
+          }
+        }
+
+        this.setState({ validate: response, blockchainInfo: blockchainInfo }, () => {
+          const card = this.cardValidate.current;
+          if (card) {
+            card.classList.add('animate__animated', 'animate__backInRight');
+            setTimeout(() => card.classList.remove('animate__animated', 'animate__backInRight'), 1000);
+          }
+        });
       } catch (error) {
         Swal.fire({
           icon: 'warning',
@@ -272,6 +391,7 @@ class App extends Component {
     this.setState({ storageDNI: "" });
     this.setState({ storageHashCAD: "" });
     this.setState({ validate: null });
+    this.setState({ blockchainInfo: null });
   };
 
   // Función para mostrar el formulario de validación
@@ -281,6 +401,7 @@ class App extends Component {
     this.setState({ storageDNI: "" });
     this.setState({ storageHashCAD: "" });
     this.setState({ validate: null });
+    this.setState({ blockchainInfo: null });
   };
   // Método para leer el documento en formato PDF
   readFile = (e) => {
@@ -342,10 +463,12 @@ class App extends Component {
     this.setState({ storageHashCAD: "" });
     this.textLabelDNI.current.classList.add('active');
     this.setState({ validate: null });
+    this.setState({ blockchainInfo: null });
   };
 
   render() {
-    let urlAddressContract = "https://sepolia.etherscan.io/address/" + this.state.addressContract;
+    const etherscanBase = this.state.etherscanBase || 'https://sepolia.etherscan.io';
+    let urlAddressContract = etherscanBase + "/address/" + this.state.addressContract;
 
     // Se comprueba la conexión con web3
     if (!this.state.web3) {
@@ -532,6 +655,47 @@ class App extends Component {
                         <img className='img-result' src={valid} alt="Documento auténtico" /> <br />
                         <span className="second-title-cost">Es auténtico</span>
                       </div>
+                      {this.state.blockchainInfo &&
+                        <div className="card-content" style={{ borderTop: '1px solid rgba(160,160,160,0.2)', textAlign: 'left', paddingTop: '10px' }}>
+                          <span style={{ fontWeight: 'bold', fontSize: '14px' }}>
+                            <i className="fas fa-cube"></i> Información de Blockchain:
+                            <span style={{ 
+                              display: 'inline-block',
+                              marginLeft: '8px', 
+                              fontSize: '10px', 
+                              padding: '2px 8px', 
+                              borderRadius: '10px', 
+                              backgroundColor: this.state.networkName === 'Ethereum Mainnet' ? '#4CAF50' : '#FF9800', 
+                              color: 'white',
+                              fontWeight: 'normal',
+                              verticalAlign: 'middle'
+                            }}>
+                              {this.state.networkName || 'Desconocida'}
+                            </span>
+                          </span>
+                          <ul style={{ fontSize: '12px', marginTop: '8px', marginBottom: '0' }}>
+                            <li style={{ marginBottom: '6px' }}>
+                              <strong>ID del Registro:</strong> {this.state.blockchainInfo.cadId}
+                            </li>
+                            <li style={{ marginBottom: '6px' }}>
+                              <strong>N° de Bloque:</strong> {this.state.blockchainInfo.blockNumber}
+                            </li>
+                            <li style={{ marginBottom: '6px', wordBreak: 'break-all' }}>
+                              <strong>Hash Tx:</strong>{' '}
+                              {this.state.blockchainInfo.txHash !== 'N/D'
+                                ? <a href={etherscanBase + "/tx/" + this.state.blockchainInfo.txHash} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11px' }}>
+                                    {this.state.blockchainInfo.txHash.substring(0, 10)}...{this.state.blockchainInfo.txHash.substring(this.state.blockchainInfo.txHash.length - 8)}
+                                    <i className="fas fa-external-link-alt" style={{ marginLeft: '4px', fontSize: '10px' }}></i>
+                                  </a>
+                                : 'N/D'
+                              }
+                            </li>
+                            <li>
+                              <strong>Fecha de Registro:</strong> {this.state.blockchainInfo.date}
+                            </li>
+                          </ul>
+                        </div>
+                      }
                       <div className="card-action">
                         <button className="btn" onClick={this.resetForm}>Validar otro documento</button>
                       </div>
